@@ -115,8 +115,9 @@ function stemFor(id, item) {
 async function ensureFile(id, item) {
   const isVideo = item.type === "video";
   const stem = stemFor(id, item);
-  const out = isVideo ? path.join(VID, stem + ".mp4") : path.join(IMG, stem + ".jpg");
-  const rel = isVideo ? "assets/video/" + stem + ".mp4" : "assets/img/" + stem + ".jpg";
+  // Fotos als WebP (seit 28.11.2026, ~30–50 % kleiner als JPEG); Video-Standbilder bleiben JPEG
+  const out = isVideo ? path.join(VID, stem + ".mp4") : path.join(IMG, stem + ".webp");
+  const rel = isVideo ? "assets/video/" + stem + ".mp4" : "assets/img/" + stem + ".webp";
   const poster = isVideo ? path.join(VID, stem + "-poster.jpg") : null;
   const posterRel = isVideo ? "assets/video/" + stem + "-poster.jpg" : null;
 
@@ -145,7 +146,8 @@ async function ensureFile(id, item) {
     }
   } else {
     execFileSync(FFMPEG, ["-nostdin", "-v", "error", "-i", tmp,
-      "-vf", "scale='min(1600,iw)':-2", "-q:v", "4", out, "-y"]);
+      "-vf", "scale=w='min(1400,iw)':h='min(1400,ih)':force_original_aspect_ratio=decrease",
+      "-c:v", "libwebp", "-quality", "75", "-compression_level", "6", out, "-y"]);
   }
   fs.unlinkSync(tmp);
   cache[id] = rel;
