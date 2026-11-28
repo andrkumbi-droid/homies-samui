@@ -396,6 +396,14 @@ async function run() {
     execSync(`git add ${pfade}`, { cwd: SITE });
     const offen = execSync(`git status --porcelain ${pfade}`, { cwd: SITE }).toString().trim();
     if (offen) execSync('git commit -q -m "Medien aus der Mediathek übernommen"', { cwd: SITE });
+    // GitHub schaltet den Zeitplan in öffentlichen Repos ab, wenn 60 Tage lang
+    // kein Commit kam (so passiert am 21.10.2026, einen Monat lief nichts).
+    // Ab 45 Tagen Ruhe ein leerer Commit — die Seite selbst bleibt unverändert.
+    const tageRuhe = (Date.now() / 1000 - Number(execSync("git log -1 --format=%ct", { cwd: SITE }).toString().trim())) / 86400;
+    if (tageRuhe >= 45) {
+      execSync('git commit --allow-empty -q -m "Automatik wach halten, nichts geaendert"', { cwd: SITE });
+      log(`Letzter Commit vor ${Math.floor(tageRuhe)} Tagen — leerer Commit, damit GitHub die Automatik nicht abschaltet.`);
+    }
     // Push läuft immer — so wird auch ein liegengebliebener Commit
     // von einem früheren, abgebrochenen Lauf noch live gestellt.
     // Bei Gegenverkehr (jemand anderes hat gepusht) einmal nachziehen.
